@@ -1,3 +1,4 @@
+import AppKit
 import MarkdownText
 import SwiftUI
 
@@ -120,7 +121,22 @@ struct MacEditorView: View {
                 .help("Replace the text with a bundled sample document")
             }
         }
+        .task(id: sample) {
+            // The editor keeps its scroll offset while the window gets its size and when another sample is loaded,
+            // which hides the first line. Go back to the top once the layout has settled.
+            try? await Task.sleep(for: .milliseconds(300))
+            NSApp.windows.compactMap(\.contentView).forEach { scrollEditorsToTop(in: $0) }
+        }
         .signalsScreenshotReady(scene, when: true)
+    }
+
+    private func scrollEditorsToTop(in view: NSView) {
+        if let editor = view as? NSTextView, editor.isEditable, let scrollView = editor.enclosingScrollView {
+            let clipView = scrollView.contentView
+            clipView.scroll(to: NSPoint(x: 0, y: -clipView.contentInsets.top))
+            scrollView.reflectScrolledClipView(clipView)
+        }
+        view.subviews.forEach { scrollEditorsToTop(in: $0) }
     }
 }
 
